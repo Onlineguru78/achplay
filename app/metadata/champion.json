@@ -1,0 +1,23 @@
+{
+  "name": "AchPlay Champion",
+  "description": "Awarded to the winner of an AchPlay match on Arc.",
+  "image": "ipfs://bafybeihqyvk4hjrjajs2pkc2bt4dkbyuztadxrubs36iv2o2jk4zla7vxi",
+  "attributes": [
+    {
+      "trait_type": "Game",
+      "value": "Tic Tac Toe"
+    },
+    {
+      "trait_type": "Network",
+      "value": "Arc"
+    },
+    {
+      "trait_type": "Collection",
+      "value": "AchPlay Champions"
+    },
+    {
+      "trait_type": "Season",
+      "value": "1"
+    }
+  ]
+}
