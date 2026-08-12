@@ -1,0 +1,199 @@
+"use client";
+
+import { useState } from "react";
+import Header from "./components/Header";
+import Board from "./components/Board";
+import Status from "./components/Status";
+import Wallet from "./components/Wallet";
+import { mintWinnerNFT } from "./lib/contract";
+
+const winningPatterns = [
+  [0, 1, 2],
+  [3, 4, 5],
+  [6, 7, 8],
+  [0, 3, 6],
+  [1, 4, 7],
+  [2, 5, 8],
+  [0, 4, 8],
+  [2, 4, 6],
+];
+
+export default function Home() {
+  const [board, setBoard] = useState<string[]>(Array(9).fill(""));
+  const [isXTurn, setIsXTurn] = useState(true);
+  const [winner, setWinner] = useState("");
+  const [winningLine, setWinningLine] = useState<number[]>([]);
+
+  const [xScore, setXScore] = useState(0);
+  const [oScore, setOScore] = useState(0);
+
+  const [wallet, setWallet] = useState("");
+  const [isMinting, setIsMinting] = useState(false);
+  const [hasMinted, setHasMinted] = useState(false);
+
+  const connectWallet = async () => {
+    try {
+      if (!(window as any).ethereum) {
+        alert("MetaMask is not installed.");
+        return;
+      }
+
+      const accounts = await (window as any).ethereum.request({
+        method: "eth_requestAccounts",
+      });
+
+      setWallet(accounts[0]);
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const disconnectWallet = () => {
+    setWallet("");
+  };
+    const checkWinner = (currentBoard: string[]) => {
+    for (const pattern of winningPatterns) {
+      const [a, b, c] = pattern;
+
+      if (
+        currentBoard[a] &&
+        currentBoard[a] === currentBoard[b] &&
+        currentBoard[a] === currentBoard[c]
+      ) {
+        return {
+          player: currentBoard[a],
+          line: pattern,
+        };
+      }
+    }
+
+    return null;
+  };
+
+  const handleClick = (index: number) => {
+    if (!wallet) {
+  alert("Please connect your wallet first.");
+  return;
+}
+    if (board[index] || winner) return;
+
+    const newBoard = [...board];
+    newBoard[index] = isXTurn ? "X" : "O";
+
+    setBoard(newBoard);
+
+    const result = checkWinner(newBoard);
+
+    if (result) {
+      setWinner(result.player);
+      setWinningLine(result.line);
+
+      if (result.player === "X") {
+        setXScore((prev) => prev + 1);
+      } else {
+        setOScore((prev) => prev + 1);
+      }
+    } else {
+      setIsXTurn(!isXTurn);
+    }
+  };
+
+  const isDraw = !winner && board.every((cell) => cell !== "");
+
+  const restartGame = () => {
+    setBoard(Array(9).fill(""));
+    setWinner("");
+    setWinningLine([]);
+    setIsXTurn(true);
+  };
+
+  const claimNFT = async () => {
+    try {
+      setIsMinting(true);
+      await mintWinnerNFT();
+      setHasMinted(true);
+      alert("🎉 Champion NFT Minted Successfully!");
+    } catch (err) {
+      console.error(err);
+      alert("Mint failed");
+    } finally {
+      setIsMinting(false);
+    }
+  };
+  return (
+  <main className="min-h-screen bg-gradient-to-br from-[#09090b] via-[#111827] to-[#312e81] text-white flex items-center justify-center">
+    <div className="w-full max-w-4xl px-6">
+
+      {/* Top */}
+      <div className="mb-6 flex items-center justify-between">
+
+        <Header />
+
+        <Wallet
+          wallet={wallet}
+          onConnect={connectWallet}
+          onDisconnect={disconnectWallet}
+        />
+
+      </div>
+
+      {/* Score */}
+      <div className="mb-6 flex justify-center gap-4">
+
+        <div className="w-24 rounded-xl border border-gray-700 bg-black p-3 text-center">
+          <p className="text-white font-bold">X</p>
+          <p className="text-3xl font-bold">{xScore}</p>
+        </div>
+
+        <div className="w-24 rounded-xl border border-gray-700 bg-black p-3 text-center">
+          <p className="text-blue-500 font-bold">O</p>
+          <p className="text-3xl font-bold">{oScore}</p>
+        </div>
+
+      </div>
+
+      {/* Board */}
+      <div className="flex justify-center">
+        <Board
+          board={board}
+          winningLine={winningLine}
+          onClick={handleClick}
+        />
+      </div>
+
+      {/* Status */}
+      <div className="mt-5 flex justify-center">
+        <Status
+          winner={winner}
+          isDraw={isDraw}
+          isXTurn={isXTurn}
+        />
+      </div>
+
+      {/* NFT */}
+      {winner && wallet && !hasMinted && (
+        <div className="mt-5 flex justify-center">
+          <button
+            onClick={claimNFT}
+            disabled={isMinting}
+            className="rounded-xl bg-emerald-600 px-8 py-3 font-semibold transition hover:bg-emerald-500 disabled:opacity-50"
+          >
+            {isMinting ? "Minting..." : "🏆 Claim Champion NFT"}
+          </button>
+        </div>
+      )}
+
+      {/* Restart */}
+      <div className="mt-4 flex justify-center">
+        <button
+          onClick={restartGame}
+          className="rounded-xl bg-violet-600 px-8 py-3 font-semibold transition hover:bg-violet-500"
+        >
+          Restart Game
+        </button>
+      </div>
+
+    </div>
+  </main>
+);
+}

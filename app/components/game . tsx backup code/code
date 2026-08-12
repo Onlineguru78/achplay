@@ -1,0 +1,266 @@
+"use client";
+
+import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { ethers } from "ethers";
+import Header from "./Header";
+import Board from "./Board";
+import Status from "./Status";
+import Wallet from "./Wallet";
+import { mintWinnerNFT } from "../lib/contract";
+
+const winningPatterns = [
+  [0, 1, 2],
+  [3, 4, 5],
+  [6, 7, 8],
+  [0, 3, 6],
+  [1, 4, 7],
+  [2, 5, 8],
+  [0, 4, 8],
+  [2, 4, 6],
+];
+
+export default function Game() {
+    const searchParams = useSearchParams();
+const mode = searchParams.get("mode");
+  const [board, setBoard] = useState<string[]>(Array(9).fill(""));
+  const [isXTurn, setIsXTurn] = useState(true);
+  const [winner, setWinner] = useState("");
+  const [winningLine, setWinningLine] = useState<number[]>([]);
+  const [wallet, setWallet] = useState("");
+  const [hasMinted, setHasMinted] = useState(false);
+  const [isMinting, setIsMinting] = useState(false);
+
+  const connectWallet = async () => {
+  try {
+    if (!(window as any).ethereum) {
+      alert("MetaMask not found");
+      return;
+    }
+
+    const provider = new ethers.BrowserProvider(
+      (window as any).ethereum
+    );
+
+    await provider.send("eth_requestAccounts", []);
+
+    const signer = await provider.getSigner();
+
+    await signer.signMessage(
+      "Welcome to ACHPLAY!\n\nSign this message to continue."
+    );
+
+    setWallet(await signer.getAddress());
+  } catch (error) {
+    console.error(error);
+    alert("Connection cancelled.");
+  }
+};
+
+  const disconnectWallet = () => {
+    setWallet("");
+  };
+
+  function checkWinner(board: string[]) {
+    function botMove(currentBoard: string[]) {
+  const emptyCells = currentBoard
+    .map((cell, index) => (cell === "" ? index : -1))
+    .filter((index) => index !== -1);
+
+  if (emptyCells.length === 0) return;
+
+  const randomIndex =
+    emptyCells[Math.floor(Math.random() * emptyCells.length)];
+
+  const newBoard = [...currentBoard];
+  newBoard[randomIndex] = "O";
+
+  setBoard(newBoard);
+
+  const result = checkWinner(newBoard);
+
+ if (result) {
+  setWinner(result.player);
+  setWinningLine(result.line);
+} else {
+  if (mode === "easy") {
+    setIsXTurn(false);
+
+    setTimeout(() => {
+      botMove(newBoard);
+    }, 500);
+  } else {
+    setIsXTurn(!isXTurn);
+  }
+}
+    }
+    for (const line of winningPatterns) {
+      const [a, b, c] = line;
+
+      if (
+        board[a] &&
+        board[a] === board[b] &&
+        board[b] === board[c]
+      ) {
+        return {
+          player: board[a],
+          line,
+        };
+      }
+    }
+
+    return null;
+  }
+
+  function handleClick(index: number) {
+    if (!wallet) {
+      alert("Connect wallet first");
+      return;
+    }
+
+    if (board[index] || winner) return;
+
+    const newBoard = [...board];
+    newBoard[index] = isXTurn ? "X" : "O";
+
+    setBoard(newBoard);
+
+    const result = checkWinner(newBoard);
+
+    if (result) {
+      setWinner(result.player);
+      setWinningLine(result.line);
+    } else {
+      setIsXTurn(!isXTurn);
+    }
+  }
+
+  function restartGame() {
+    setBoard(Array(9).fill(""));
+    setWinner("");
+    setWinningLine([]);
+    setHasMinted(false);
+    setIsXTurn(true);
+  }
+
+  async function mintNFT() {
+    setIsMinting(true);
+    await mintWinnerNFT();
+    setHasMinted(true);
+    setIsMinting(false);
+  }
+
+  return (
+    <main className="relative h-screen overflow-hidden bg-[#05030d] text-white">
+
+  {/* background glow */}
+  <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,#7c3aed40,transparent_45%)]" />
+
+  <div className="absolute -left-52 -top-52 h-[600px] w-[600px] rounded-full bg-violet-700/20 blur-[170px]" />
+
+  <div className="absolute -right-52 bottom-0 h-[500px] w-[500px] rounded-full bg-fuchsia-600/20 blur-[170px]" />
+
+  <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,.03)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.03)_1px,transparent_1px)] bg-[size:60px_60px]" />
+
+  <div className="relative z-10 h-full">
+    <div className="mx-auto flex h-full max-w-5xl flex-col px-4 py-3">
+
+        <div className="flex w-full items-start justify-between">
+
+  {/* Left */}
+  <div className="select-none -mt-12 -ml-16">
+    <Header />
+  </div>
+
+  {/* Right */}
+  <div className="ml-auto pt-4">
+    <Wallet
+      wallet={wallet}
+      onConnect={connectWallet}
+      onDisconnect={disconnectWallet}
+    />
+  </div>
+
+</div>
+<div className="relative -top-20 mb-5 flex justify-center">
+  <div className="rounded-full border border-violet-400/30 bg-violet-500/10 px-4 py-1 backdrop-blur-xl shadow-[0_0_25px_rgba(168,85,247,.35)]">
+  <span className="text-sm font-semibold uppercase tracking-[3px] text-violet-200">
+    season 1 • build on arc
+  </span>
+</div>
+</div>
+        
+
+        <div className="relative -top-14 flex justify-center">
+
+  <div
+    className="
+      relative
+      rounded-[36px]
+      border
+      border-violet-500/30
+      bg-[#171122]/80
+      p-5
+      backdrop-blur-xl
+      shadow-[0_0_120px_rgba(168,85,247,.45)]
+    "
+  >
+    <div className="absolute inset-0 rounded-[36px] border border-violet-400/20 shadow-[0_0_80px_rgba(168,85,247,.35)]"></div>
+
+    <div className="relative z-10">
+      <Board
+        board={board}
+        winningLine={winningLine}
+        onClick={handleClick}
+      />
+    </div>
+
+  </div>
+
+</div>
+
+        <div className="-mt-12 flex justify-center">
+  <Status
+            winner={winner}
+            isDraw={!winner && board.every((c) => c)}
+            isXTurn={isXTurn}
+          />
+        </div>
+
+        <div className="mt-3 flex justify-center gap-3">
+
+          <button
+            onClick={restartGame}
+            className="rounded-xl bg-violet-600 px-5 py-2"
+          >
+            Restart
+          </button>
+
+          {winner && !hasMinted && (
+            <button
+              onClick={mintNFT}
+              className="rounded-xl bg-green-600 px-5 py-2"
+            >
+              {isMinting ? "Minting..." : "Mint NFT"}
+            </button>
+          )}
+
+        </div>
+
+      </div>
+
+    </div>
+    <div className="absolute bottom-5 left-6 z-50 text-[11px] uppercase tracking-[3px] text-gray-500">
+  Developed by{" "}
+  <a
+    href="https://x.com/TheAmazingTv78"
+    target="_blank"
+    rel="noopener noreferrer"
+    className="relative z-50 font-semibold text-cyan-300 hover:text-cyan-200 hover:underline"
+  >
+    SunnyCrypto
+  </a>
+</div>
+</main>
+  );
+}

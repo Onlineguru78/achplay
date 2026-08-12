@@ -13,22 +13,28 @@ export default function Square({
     <button
       onClick={onClick}
       className={`
-        w-24 h-24 rounded-2xl
-        transition-all duration-300
-        shadow-lg text-5xl font-bold
+        w-16 h-16
+md:w-18 md:h-18
+        rounded-xl
+        border
+        transition-all
+        duration-300
+        text-4xl
+md:text-6xl
+        font-bold
         ${
           isWinning
-            ? "bg-green-500 border-green-300 shadow-[0_0_30px_#22c55e] scale-105"
-            : "bg-violet-700 hover:bg-violet-600"
+            ? "bg-green-600 border-green-400 shadow-[0_0_20px_#22c55e] scale-105"
+            : "bg-black border-gray-700 hover:border-violet-500 hover:scale-105"
         }
       `}
     >
       <span
         className={
           value === "X"
-            ? "text-cyan-300"
+            ? "text-white"
             : value === "O"
-            ? "text-orange-400"
+            ? "text-blue-500"
             : ""
         }
       >
